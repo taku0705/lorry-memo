@@ -5,56 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ローリー運行メモ＆労務チェック</title>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; margin: 0; padding: 12px; font-size: 16px; color: #333; }
-  .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-  h2 { margin: 0 0 10px 0; font-size: 15px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 4px; }
-  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; margin: 0; padding: 12px; font-size: 17px; color: #333; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  h2 { margin: 0 0 12px 0; font-size: 17px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 6px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   
-  /* 休憩用レイアウト */
-  .break-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; background: #f8f9fa; padding: 6px; border-radius: 6px; border: 1px solid #e9ecef; position: relative; }
-  .break-title { font-weight: bold; font-size: 12px; color: #555; width: 15%; }
+  /* 休憩用レイアウト（文字を大きく改善） */
+  .break-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; background: #f8f9fa; padding: 8px; border-radius: 6px; border: 1px solid #e9ecef; }
+  .break-title { font-weight: bold; font-size: 15px; color: #444; width: 18%; }
   .break-group { display: flex; align-items: center; justify-content: space-between; width: 40%; }
-  .break-group span { font-size: 11px; color: #666; margin-right: 2px; }
-  .break-group input[type="time"] { width: 55%; padding: 4px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
-  .break-group button.time-btn { width: 35%; padding: 4px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; }
-  .del-break-btn { background: #dc3545; color: white; border: none; border-radius: 4px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
+  .break-group span { font-size: 13px; color: #555; margin-right: 3px; font-weight: bold; }
+  .break-group input[type="time"] { width: 55%; padding: 6px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
+  .break-group button.time-btn { width: 38%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
 
   /* 立ち寄り先カード */
-  .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-bottom: 10px; position: relative; }
-  .stop-header { font-weight: bold; font-size: 14px; color: #007bff; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-  .stop-name-input { width: 55%; padding: 4px 8px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; }
-  .del-stop-btn { background: #dc3545; color: white; border: none; border-radius: 4px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+  .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
+  .stop-header { font-weight: bold; font-size: 15px; color: #007bff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .stop-name-input { width: 60%; padding: 6px 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+  .del-stop-btn { background: #dc3545; color: white; border: none; border-radius: 4px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
 
-  label { font-weight: bold; width: 35%; font-size: 14px; }
-  input[type="time"], input[type="number"], input[type="date"] { width: 38%; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; text-align: center; -webkit-appearance: none; }
+  label { font-weight: bold; width: 35%; font-size: 16px; }
+  input[type="time"], input[type="number"], input[type="date"] { width: 38%; padding: 8px; font-size: 17px; border: 1px solid #ccc; border-radius: 6px; text-align: center; -webkit-appearance: none; }
   input[type="date"] { width: 60%; font-weight: bold; color: #007bff; background: #fff; }
-  button.time-btn { width: 22%; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+  button.time-btn { width: 22%; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; }
   button.time-btn:active { background: #0056b3; }
   
-  .add-btn { width: 100%; padding: 8px; background: #17a2b8; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
+  .add-btn { width: 100%; padding: 10px; background: #17a2b8; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; margin-bottom: 10px; }
   
   /* 労務チェック */
-  .limit-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 10px; border-radius: 6px; margin: 10px 0; font-size: 15px; line-height: 1.7; }
-  .limit-title { font-weight: bold; color: #856404; font-size: 16px; margin-bottom: 6px; border-bottom: 1px dashed #ffe8a1; padding-bottom: 4px; }
+  .limit-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; border-radius: 6px; margin: 10px 0; font-size: 16px; line-height: 1.7; }
+  .limit-title { font-weight: bold; color: #856404; font-size: 17px; margin-bottom: 6px; border-bottom: 1px dashed #ffe8a1; padding-bottom: 4px; }
   
   /* 430（ヨンサンマル）専用表示枠 */
-  .c430-box { background: #e8f4f8; border: 1px solid #b8daff; border-radius: 8px; padding: 10px; margin-top: 10px; }
-  .c430-title { font-weight: bold; font-size: 14px; color: #004085; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .c430-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
-  .c430-val { font-weight: bold; font-size: 15px; }
+  .c430-box { background: #e8f4f8; border: 1px solid #b8daff; border-radius: 8px; padding: 12px; margin-top: 10px; }
+  .c430-title { font-weight: bold; font-size: 15px; color: #004085; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .c430-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 6px; }
+  .c430-val { font-weight: bold; font-size: 17px; }
   .c430-alert-ok { color: #28a745; }
   .c430-alert-warn { color: #ff8c00; font-weight: bold; }
   .c430-alert-ng { color: #dc3545; font-weight: bold; }
-  .c430-note { font-size: 11px; color: #666; margin-top: 4px; border-top: 1px dashed #b8daff; padding-top: 4px; }
+  .c430-note { font-size: 13px; color: #555; margin-top: 6px; border-top: 1px dashed #b8daff; padding-top: 6px; }
 
-  .result-box { background: #e9ecef; padding: 10px; border-radius: 6px; margin-top: 8px; }
-  .result-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; border-bottom: 1px dashed #ccc; padding-bottom: 4px; }
+  .result-box { background: #e9ecef; padding: 12px; border-radius: 6px; margin-top: 10px; }
+  .result-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 6px; }
   .result-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-  .calc-formula { font-size: 11px; color: #6c757d; font-weight: normal; margin-left: 4px; }
-  .result-val { color: #d9534f; font-size: 18px; font-weight: bold; }
+  .calc-formula { font-size: 12px; color: #6c757d; font-weight: normal; margin-left: 4px; }
+  .result-val { color: #d9534f; font-size: 20px; font-weight: bold; }
   
-  .copy-btn { width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; margin-top: 5px; }
-  .reset-btn { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 12px; margin-top: 15px; }
+  .copy-btn { width: 100%; padding: 14px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 17px; font-weight: bold; margin-top: 5px; }
+  .reset-btn { width: 100%; padding: 10px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 14px; margin-top: 15px; }
   .date-card { background: #e7f1ff; border: 1px solid #b6d4fe; }
 </style>
 </head>
@@ -86,7 +85,7 @@
     🟡 <span id="limit_8h" style="font-weight:bold;">--:--</span> まで帰社 ➔ <b>休憩 45分</b><br>
     🔴 <span id="limit_8h_over" style="font-weight:bold;">--:--</span> 以降 ➔ <b>休憩 65分</b><br>
     -----------------------------------<br>
-    ⏰ 本日の上限(13h)：<b style="color:#d9534f; font-size:17px;" id="limit_13h">--:--</b> まで
+    ⏰ 本日の上限(13h)：<b style="color:#d9534f; font-size:18px;" id="limit_13h">--:--</b> まで
   </div>
 
   <!-- 休憩リスト表示領域 -->
@@ -192,7 +191,7 @@
     saveData();
   }
 
-  // 休憩カード追加
+  // 休憩カード追加（削除ボタンなし）
   function addBreakCard(data = {}) {
     breakCount++;
     const id = breakCount;
@@ -212,17 +211,8 @@
         <input type="time" id="t_b_e_${id}" value="${data.e || ''}" onchange="updateAll();">
         <button class="time-btn" onclick="setTime('t_b_e_${id}')">今</button>
       </div>
-      <button class="del-break-btn" onclick="removeBreakCard(${id})">削除</button>
     `;
     container.appendChild(row);
-  }
-
-  function removeBreakCard(id) {
-    const row = document.getElementById(`break_row_${id}`);
-    if (row) {
-      row.remove();
-      updateAll();
-    }
   }
 
   // 立ち寄り先カード追加
@@ -292,7 +282,6 @@
     return h > 0 ? `${h}時間${m}分` : `${m}分`;
   }
 
-  // 430（多段階・2回目以降対応ロジック）
   function calc430() {
     const startMin = timeToMin(document.getElementById('t_start').value);
     if (startMin === null) {
@@ -312,7 +301,6 @@
     }
     if (endMin < startMin) endMin += 1440;
 
-    // すべての休憩行を取得して時系列順（開始時間順）にソート
     let breakList = [];
     const breakRows = document.querySelectorAll('.break-row');
     breakRows.forEach(row => {
@@ -325,73 +313,13 @@
         let dur = eMin - sMin;
         if (dur < 0) dur += 1440;
         let absS = sMin;
-        if (absS < startMin) absS += 1440; // 日跨ぎ考慮
+        if (absS < startMin) absS += 1440;
         breakList.push({ s: absS, dur: dur, valid: dur >= 10 });
       }
     });
 
-    // 開始時間順に並べ替え
     breakList.sort((a, b) => a.s - b.s);
 
-    // サイクル計算シミュレーション
-    let currentCycle = 1;
-    let cycleStartMin = startMin;
-    let accumulatedValidBreakInCycle = 0;
-    let totalValidBreak = 0;
-
-    breakList.forEach(b => {
-      totalValidBreak += b.valid ? b.dur : 0;
-      let driveInThisLeg = b.s - cycleStartMin;
-      if (driveInThisLeg < 0) driveInThisLeg = 0;
-
-      // もしこの区間までの有効休憩が30分に達していたらサイクルリセット
-      if (accumulatedValidBreakInCycle + (b.valid ? b.dur : 0) >= 30 || accumulatedValidBreakInCycle >= 30) {
-        // 次のサイクルへ
-      }
-      
-      // 単純化：有効休憩が累計30分ごとにサイクルを進める
-    });
-
-    // より実用的な多段階サイクル計算
-    let activeDrive = 0;
-    let activeValidBreak = 0;
-    let cycleCount = 1;
-    
-    // 出庫から現在までの時間を、有効休憩の30分リセットを境界にして区切る
-    let cursor = startMin;
-    let totalValid = 0;
-
-    // 簡易的に「有効休憩が30分溜まったらサイクル＋1」とする
-    let validBreaksCounted = 0;
-    let lastResetTime = startMin;
-
-    breakList.forEach(b => {
-      if (b.valid) {
-        let legDrive = b.s - lastResetTime;
-        if (legDrive < 0) legDrive = 0;
-        // もしこの休憩を含めて30分に達するか？
-        // ここではシンプルに「有効休憩が合計30分を超えるごとにサイクルが切り替わる」と判定
-      }
-    });
-
-    // 正確なロジック：各休憩を順番に処理
-    let currentDrive = endMin - startMin;
-    let cycleValidBreak = 0;
-    let cyclesCompleted = 0;
-    
-    // 各休憩ごとの有効時間をチェック
-    let runningValidBreak = 0;
-    let cycleStartTime = startMin;
-    let currentDriveTime = 0;
-
-    // シミュレーション実行
-    let timeCursor = startMin;
-    let driveInCurrentCycle = 0;
-    let validBreakInCurrentCycle = 0;
-    let cycleNum = 1;
-
-    // 出庫から現在地（endMin）まで1分ずつ進めるイメージで正確にサイクルを判定
-    // 高速処理のためイベントベースで計算
     let netDrive = endMin - startMin;
     let totalBreakForCalc = 0;
     let cycle1Valid = 0;
@@ -420,7 +348,7 @@
     netDrive -= totalBreakForCalc;
     if (netDrive < 0) netDrive = 0;
 
-    // 現在のサイクル判定
+    let cycleNum = 1;
     if (cycle1Valid >= 30 && cycle2Valid >= 30) {
       cycleNum = 3;
     } else if (cycle1Valid >= 30) {
@@ -429,21 +357,17 @@
       cycleNum = 1;
     }
 
-    // 各サイクルの連続運転時間を算出
     let driveInThisCycle = netDrive;
     let currentValidBreakForDisplay = 0;
 
     if (cycleNum === 1) {
-      driveInThisCycle = (endMin - startMin) - (breakList.reduce((acc, cur) => acc + cur.dur, 0)); // ざっくり
-      // 正確には：最初の30分有効休憩に達するまでの運転時間
-      let accumB = 0;
       let reach30Time = endMin;
       let tmpSum = 0;
       for(let b of breakList) {
         if(b.valid) {
           tmpSum += b.dur;
           if(tmpSum >= 30) {
-            reach30Time = b.s; // ここでリセット
+            reach30Time = b.s;
             break;
           }
         }
@@ -454,7 +378,6 @@
       if(d1 < 0) d1 = 0;
       
       if (cycle1Valid >= 30) {
-        // 1サイクル目はクリアしているので、2サイクル目の運転時間を計算
         let d2 = (endMin - reach30Time) - (totalBreakForCalc - bSumBefore30);
         if(d2 < 0) d2 = 0;
         driveInThisCycle = d2;
@@ -464,14 +387,13 @@
         currentValidBreakForDisplay = cycle1Valid;
       }
     } else if (cycleNum === 2) {
-      // 2サイクル目計算
       let tmpSum = 0;
       let reach30Time = startMin;
       for(let b of breakList) {
         if(b.valid) {
           tmpSum += b.dur;
           if(tmpSum >= 30) {
-            reach30Time = b.s + b.dur; // 休憩終了後から再スタート
+            reach30Time = b.s + b.dur;
             break;
           }
         }
@@ -488,7 +410,6 @@
     if (driveInThisCycle < 0) driveInThisCycle = 0;
     let remainingMin = 240 - driveInThisCycle;
 
-    // DOM反映
     document.getElementById('c430_cycle').innerText = `第 ${cycleNum} サイクル`;
     document.getElementById('c430_drive_time').innerText = minToHM(driveInThisCycle);
     document.getElementById('c430_valid_break').innerText = `${currentValidBreakForDisplay}分 (総有効:${cycle1Valid + cycle2Valid}分)`;
@@ -515,7 +436,6 @@
     }
   }
 
-  // データ保存
   function saveData() {
     const dt = document.getElementById('selected_date').value;
     const baseFields = ['t_start', 't_return', 'd_start', 'd_return'];
@@ -523,7 +443,6 @@
       localStorage.setItem(`lorry_${dt}_${id}`, document.getElementById(id).value);
     });
 
-    // 休憩データ保存
     const breaksData = [];
     const breakRows = document.querySelectorAll('.break-row');
     breakRows.forEach(row => {
@@ -535,7 +454,6 @@
     });
     localStorage.setItem(`lorry_${dt}_breaks`, JSON.stringify(breaksData));
 
-    // 立ち寄り先データ保存
     const stopsData = [];
     const cards = document.querySelectorAll('.stop-card');
     cards.forEach(card => {
@@ -551,7 +469,6 @@
     localStorage.setItem(`lorry_${dt}_stops`, JSON.stringify(stopsData));
   }
 
-  // データ読み込み
   function loadDateData() {
     const dt = document.getElementById('selected_date').value;
     const baseFields = ['t_start', 't_return', 'd_start', 'd_return'];
@@ -560,7 +477,6 @@
       document.getElementById(id).value = savedVal !== null ? savedVal : '';
     });
 
-    // 休憩読み込み
     document.getElementById('breaks_container').innerHTML = '';
     breakCount = 0;
     const savedBreaks = localStorage.getItem(`lorry_${dt}_breaks`);
@@ -574,10 +490,9 @@
     } else {
       addBreakCard();
       addBreakCard();
-      addBreakCard(); // デフォルトで3つ用意
+      addBreakCard();
     }
 
-    // 立ち寄り先読み込み
     document.getElementById('stops_container').innerHTML = '';
     stopCount = 0;
     const savedStops = localStorage.getItem(`lorry_${dt}_stops`);

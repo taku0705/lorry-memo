@@ -18,8 +18,8 @@
   .break-group input[type="time"] { width: 55%; padding: 6px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
   .break-group button.time-btn { width: 38%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
 
-  /* 立ち寄り先カード */
-  .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
+  /* 立ち寄り先カード・宿泊地カード */
+  .stop-card, .lodge-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
   .stop-header { font-weight: bold; font-size: 15px; color: #007bff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
   .stop-name-input { width: 60%; padding: 6px 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
   .del-stop-btn { background: #dc3545; color: white; border: none; border-radius: 4px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
@@ -75,8 +75,8 @@
   </div>
   <div class="row">
     <label>出庫距離</label>
-    <input type="number" id="d_start" placeholder="km" oninput="calcDist(); saveData();">
-    <div style="width: 22%;"></div>
+    <input type="number" id="d_start" placeholder="km" oninput="onStartDistInput();">
+    <div id="d_start_hint" style="width: 22%; font-size: 11px; color: #6c757d; text-align: center; line-height: 1.3;"></div>
   </div>
   
   <div id="labor_info" class="limit-box" style="display:none;">
@@ -102,19 +102,19 @@
       <span id="c430_cycle" class="c430-val" style="color:#007bff;">第1サイクル</span>
     </div>
     <div class="c430-row">
-      <span>このサイクルの連続運転：</span>
-      <span id="c430_drive_time" class="c430-val">0分</span>
+      <span>連続走行：</span>
+      <span id="c430_drive_time" class="c430-val">0:00</span>
     </div>
     <div class="c430-row">
       <span>上限（4h）まで残り：</span>
-      <span id="c430_remaining_time" class="c430-val">あと 4時間00分</span>
+      <span id="c430_remaining_time" class="c430-val">あと 4:00</span>
     </div>
     <div class="c430-row">
-      <span>有効取得休憩（計）：</span>
-      <span id="c430_valid_break" class="c430-val">0分</span>
+      <span>休憩（10分以上の合計）：</span>
+      <span id="c430_valid_break" class="c430-val">0分 / 30分</span>
     </div>
     <div class="c430-note" id="c430_advice">
-      💡 合計30分（1回10分以上）で次のサイクルに切り替わります。
+      💡 出庫から4時間までに、休憩を合計30分（1回10分以上）取ると、連続走行が0に戻ります。
     </div>
   </div>
 
@@ -124,6 +124,12 @@
   <h2>🏬 立ち寄り先（客先）</h2>
   <div id="stops_container"></div>
   <button class="add-btn" onclick="addStopCard(); saveData();">＋ 立ち寄り先を追加</button>
+</div>
+
+<div class="card">
+  <h2>🏨 宿泊地</h2>
+  <div id="lodges_container"></div>
+  <button class="add-btn" onclick="addLodgeCard(); updateAll();">＋ 宿泊地を追加</button>
 </div>
 
 <div class="card">
@@ -161,6 +167,7 @@
 <script>
   let stopCount = 0;
   let breakCount = 0;
+  let lodgeCount = 0;
 
   function getTodayString() {
     const today = new Date();
@@ -170,13 +177,20 @@
     return `${yyyy}-${mm}-${dd}`;
   }
 
+  // 入力値をHTML属性に入れるときの安全対策（"などが入っても崩れない）
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   window.onload = function() {
     document.getElementById('selected_date').value = getTodayString();
     loadDateData();
 
     setInterval(() => {
       calc430();
-    }, 60000);
+    }, 30000);
   };
 
   document.addEventListener('visibilitychange', () => {
@@ -189,6 +203,34 @@
     calcLabor();
     calc430();
     saveData();
+  }
+
+  // 出庫距離を手入力したら「自動入力」扱いを解除
+  function onStartDistInput() {
+    const el = document.getElementById('d_start');
+    el.dataset.auto = '';
+    document.getElementById('d_start_hint').innerHTML = '';
+    calcDist();
+    saveData();
+  }
+
+  // 指定日より前で、いちばん新しい「入庫距離」を探す（数日空いてもOK）
+  function findPrevReturn(dt) {
+    if (!dt) return null;
+    const re = /^lorry_(\d{4}-\d{2}-\d{2})_d_return$/;
+    let bestDate = null, bestVal = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const m = key ? key.match(re) : null;
+      if (!m) continue;
+      const d = m[1];
+      if (d >= dt) continue;
+      const v = localStorage.getItem(key);
+      if (v === null || v === '' || isNaN(parseFloat(v))) continue;
+      if (bestDate === null || d > bestDate) { bestDate = d; bestVal = v; }
+    }
+    if (bestDate === null) return null;
+    return { dist: bestVal, label: `${bestDate.slice(5, 7)}/${bestDate.slice(8, 10)}` };
   }
 
   // 休憩カード追加（削除ボタンなし）
@@ -225,7 +267,7 @@
     card.id = `stop_card_${id}`;
     card.innerHTML = `
       <div class="stop-header">
-        <input type="text" id="stop_name_${id}" value="${data.name || ''}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="saveData();">
+        <input type="text" id="stop_name_${id}" value="${esc(data.name)}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="saveData();">
         ${id > 1 ? `<button class="del-stop-btn" onclick="removeStopCard(${id})">削除</button>` : '<span>(1番目)</span>'}
       </div>
       <div class="row">
@@ -261,6 +303,41 @@
     }
   }
 
+  // 宿泊地カード追加（地名・到着・出発のみ）
+  function addLodgeCard(data = {}) {
+    lodgeCount++;
+    const id = lodgeCount;
+    const container = document.getElementById('lodges_container');
+    const card = document.createElement('div');
+    card.className = 'lodge-card';
+    card.id = `lodge_card_${id}`;
+    card.innerHTML = `
+      <div class="stop-header">
+        <input type="text" id="lodge_name_${id}" value="${esc(data.name)}" placeholder="宿泊地名・場所を入力" class="stop-name-input" oninput="saveData();">
+        ${id > 1 ? `<button class="del-stop-btn" onclick="removeLodgeCard(${id})">削除</button>` : '<span>(1番目)</span>'}
+      </div>
+      <div class="row">
+        <label>到着</label>
+        <input type="time" id="t_l_arr_${id}" value="${data.a || ''}" onchange="updateAll();">
+        <button class="time-btn" onclick="setTime('t_l_arr_${id}')">今</button>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <label>出発</label>
+        <input type="time" id="t_l_dep_${id}" value="${data.d || ''}" onchange="updateAll();">
+        <button class="time-btn" onclick="setTime('t_l_dep_${id}')">今</button>
+      </div>
+    `;
+    container.appendChild(card);
+  }
+
+  function removeLodgeCard(id) {
+    const card = document.getElementById(`lodge_card_${id}`);
+    if (card) {
+      card.remove();
+      updateAll();
+    }
+  }
+
   function setTime(id) {
     const now = new Date();
     const hours = String(now.getHours()).padStart(2, '0');
@@ -282,6 +359,123 @@
     return h > 0 ? `${h}時間${m}分` : `${m}分`;
   }
 
+  // 1:30 形式
+  function fmtHM(min) {
+    min = Math.max(0, Math.round(min));
+    return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+  }
+
+  // 出庫からの通算分 → 時刻(HH:MM)
+  function fmtClock(abs) {
+    const t = ((abs % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  }
+
+  // ==== 430 CORE START ====
+  // 時刻(分)tod を、floor 以降でいちばん近い「通算分」にする（日またぎ対応）
+  function nextAbs(tod, floor) {
+    let a = Math.floor(floor / 1440) * 1440 + tod;
+    if (a < floor) a += 1440;
+    return a;
+  }
+
+  // startMin: 出庫(分) / endTod: 現在 or 入庫(分)
+  // breaksIn: [{s, e}]（e が null なら休憩中） / lodgesIn: [{a, d}]（d が null なら宿泊中）
+  function compute430(startMin, endTod, breaksIn, lodgesIn) {
+    // 宿泊（出庫以降の時系列に並べる）
+    const lodgings = [];
+    let lf = startMin;
+    lodgesIn.forEach(l => {
+      if (l.a === null) return;
+      const la = nextAbs(l.a, lf);
+      const ld = (l.d !== null) ? nextAbs(l.d, la) : null;
+      lodgings.push({ a: la, d: ld });
+      lf = (ld !== null) ? ld : la;
+    });
+
+    // 休憩（入力順に時系列へ。宿泊をまたいだら翌日扱い）
+    const events = [];
+    let cursor = startMin;
+    let li = 0;
+    breaksIn.forEach(b => {
+      if (b.s === null) return;
+      let s = nextAbs(b.s, cursor);
+      while (li < lodgings.length && s >= lodgings[li].a && lodgings[li].d !== null) {
+        cursor = Math.max(cursor, lodgings[li].d);
+        s = nextAbs(b.s, cursor);
+        li++;
+      }
+      let e = null;
+      if (b.e !== null) {
+        e = nextAbs(b.e, s);
+        if (e - s > 360) return; // 6時間超は入力ミスとみなして無視
+      }
+      events.push({ type: 'break', s: s, e: e });
+      cursor = (e !== null) ? e : s;
+    });
+
+    // 現在（または入庫）時刻
+    let end = nextAbs(endTod, cursor);
+    while (li < lodgings.length && end >= lodgings[li].a && lodgings[li].d !== null) {
+      cursor = Math.max(cursor, lodgings[li].d);
+      end = nextAbs(endTod, cursor);
+      li++;
+    }
+
+    lodgings.forEach(L => events.push({ type: 'lodge', s: L.a, e: L.d }));
+    events.sort((x, y) => x.s - y.s);
+
+    let drive = 0, valid = 0, resets = 0, lastReset = null;
+    let state = 'driving', stateInfo = 0;
+    let cur = startMin;
+
+    events.forEach(ev => {
+      if (ev.s > end) return;
+      const evEnd = (ev.e === null) ? end : Math.min(ev.e, end);
+      if (ev.s > cur) drive += ev.s - cur;
+      const dur = Math.max(0, evEnd - ev.s);
+      const ongoing = (ev.e === null || ev.e > end);
+
+      if (ev.type === 'lodge') {
+        // 宿泊は連続走行をリセット
+        drive = 0; valid = 0; resets++; lastReset = ev.s;
+        if (ongoing) state = 'lodging';
+      } else {
+        if (dur >= 10) {
+          // 10分以上の休憩だけ有効。合計30分で連続走行リセット
+          const before = valid;
+          valid += dur;
+          if (valid >= 30) {
+            lastReset = ev.s + (30 - before);
+            drive = 0; valid = 0; resets++;
+          }
+        } else {
+          // 10分未満は休憩に数えない（走行扱い）
+          drive += dur;
+        }
+        if (ongoing) { state = 'break'; stateInfo = dur; }
+      }
+      cur = Math.max(cur, evEnd);
+    });
+
+    if (end > cur) drive += end - cur;
+
+    return { drive: drive, valid: valid, resets: resets, lastReset: lastReset, state: state, stateInfo: stateInfo, end: end };
+  }
+  // ==== 430 CORE END ====
+
+  function readLodges() {
+    const arr = [];
+    document.querySelectorAll('.lodge-card').forEach(card => {
+      const cid = card.id.replace('lodge_card_', '');
+      arr.push({
+        a: timeToMin(document.getElementById(`t_l_arr_${cid}`).value),
+        d: timeToMin(document.getElementById(`t_l_dep_${cid}`).value)
+      });
+    });
+    return arr;
+  }
+
   function calc430() {
     const startMin = timeToMin(document.getElementById('t_start').value);
     if (startMin === null) {
@@ -292,147 +486,64 @@
     document.getElementById('c430_info').style.display = 'block';
 
     const returnMin = timeToMin(document.getElementById('t_return').value);
-    let endMin;
-    if (returnMin !== null) {
-      endMin = returnMin;
+    const finished = (returnMin !== null);
+    let endTod;
+    if (finished) {
+      endTod = returnMin;
     } else {
       const now = new Date();
-      endMin = now.getHours() * 60 + now.getMinutes();
+      endTod = now.getHours() * 60 + now.getMinutes();
     }
-    if (endMin < startMin) endMin += 1440;
 
-    let breakList = [];
-    const breakRows = document.querySelectorAll('.break-row');
-    breakRows.forEach(row => {
+    const breaks = [];
+    document.querySelectorAll('.break-row').forEach(row => {
       const rid = row.id.replace('break_row_', '');
-      const sVal = document.getElementById(`t_b_s_${rid}`).value;
-      const eVal = document.getElementById(`t_b_e_${rid}`).value;
-      const sMin = timeToMin(sVal);
-      const eMin = timeToMin(eVal);
-      if (sMin !== null && eMin !== null) {
-        let dur = eMin - sMin;
-        if (dur < 0) dur += 1440;
-        let absS = sMin;
-        if (absS < startMin) absS += 1440;
-        breakList.push({ s: absS, dur: dur, valid: dur >= 10 });
-      }
+      breaks.push({
+        s: timeToMin(document.getElementById(`t_b_s_${rid}`).value),
+        e: timeToMin(document.getElementById(`t_b_e_${rid}`).value)
+      });
     });
 
-    breakList.sort((a, b) => a.s - b.s);
+    const r = compute430(startMin, endTod, breaks, readLodges());
+    const state = finished ? 'driving' : r.state;
+    const remaining = 240 - r.drive;
 
-    let netDrive = endMin - startMin;
-    let totalBreakForCalc = 0;
-    let cycle1Valid = 0;
-    let cycle2Valid = 0;
-
-    breakList.forEach(b => {
-      let dur = b.dur;
-      let isValid = b.valid;
-      totalBreakForCalc += dur;
-      if (isValid) {
-        if (cycle1Valid < 30) {
-          let needed = 30 - cycle1Valid;
-          if (dur >= needed) {
-            cycle1Valid += needed;
-            let remainder = dur - needed;
-            cycle2Valid += remainder;
-          } else {
-            cycle1Valid += dur;
-          }
-        } else {
-          cycle2Valid += dur;
-        }
-      }
-    });
-
-    netDrive -= totalBreakForCalc;
-    if (netDrive < 0) netDrive = 0;
-
-    let cycleNum = 1;
-    if (cycle1Valid >= 30 && cycle2Valid >= 30) {
-      cycleNum = 3;
-    } else if (cycle1Valid >= 30) {
-      cycleNum = 2;
-    } else {
-      cycleNum = 1;
-    }
-
-    let driveInThisCycle = netDrive;
-    let currentValidBreakForDisplay = 0;
-
-    if (cycleNum === 1) {
-      let reach30Time = endMin;
-      let tmpSum = 0;
-      for(let b of breakList) {
-        if(b.valid) {
-          tmpSum += b.dur;
-          if(tmpSum >= 30) {
-            reach30Time = b.s;
-            break;
-          }
-        }
-      }
-      let bSumBefore30 = 0;
-      breakList.forEach(b => { if(b.s < reach30Time) bSumBefore30 += b.dur; });
-      let d1 = (reach30Time - startMin) - bSumBefore30;
-      if(d1 < 0) d1 = 0;
-      
-      if (cycle1Valid >= 30) {
-        let d2 = (endMin - reach30Time) - (totalBreakForCalc - bSumBefore30);
-        if(d2 < 0) d2 = 0;
-        driveInThisCycle = d2;
-        currentValidBreakForDisplay = cycle2Valid;
-      } else {
-        driveInThisCycle = d1;
-        currentValidBreakForDisplay = cycle1Valid;
-      }
-    } else if (cycleNum === 2) {
-      let tmpSum = 0;
-      let reach30Time = startMin;
-      for(let b of breakList) {
-        if(b.valid) {
-          tmpSum += b.dur;
-          if(tmpSum >= 30) {
-            reach30Time = b.s + b.dur;
-            break;
-          }
-        }
-      }
-      let bSumAfter = 0;
-      breakList.forEach(b => { if(b.s >= reach30Time) bSumAfter += b.dur; else if(b.s + b.dur > reach30Time) bSumAfter += (b.s + b.dur - reach30Time); });
-      
-      let d2 = (endMin - reach30Time) - bSumAfter;
-      if(d2 < 0) d2 = 0;
-      driveInThisCycle = d2;
-      currentValidBreakForDisplay = cycle2Valid;
-    }
-
-    if (driveInThisCycle < 0) driveInThisCycle = 0;
-    let remainingMin = 240 - driveInThisCycle;
-
-    document.getElementById('c430_cycle').innerText = `第 ${cycleNum} サイクル`;
-    document.getElementById('c430_drive_time').innerText = minToHM(driveInThisCycle);
-    document.getElementById('c430_valid_break').innerText = `${currentValidBreakForDisplay}分 (総有効:${cycle1Valid + cycle2Valid}分)`;
+    document.getElementById('c430_cycle').innerText = `第 ${r.resets + 1} サイクル`;
+    document.getElementById('c430_drive_time').innerText = fmtHM(r.drive);
+    document.getElementById('c430_valid_break').innerText = `${r.valid}分 / 30分`;
 
     const remEl = document.getElementById('c430_remaining_time');
     const adviceEl = document.getElementById('c430_advice');
+    const resetNote = (r.lastReset !== null) ? `<br>✅ 直近のリセット：${fmtClock(r.lastReset)}` : '';
 
-    if (cycleNum > 2 || (cycle1Valid >= 30 && cycle2Valid >= 30 && driveInThisCycle === 0)) {
-      remEl.innerText = 'サイクルクリア（良好）';
+    if (state === 'lodging') {
+      remEl.innerText = '宿泊中（リセット済み）';
       remEl.className = 'c430-val c430-alert-ok';
-      adviceEl.innerHTML = `🟢 十分な有効休憩を取得しています！`;
-    } else if (remainingMin <= 0) {
-      remEl.innerText = '0分（430違反発生！）';
-      remEl.className = 'c430-val c430-alert-ng';
-      adviceEl.innerHTML = `🔴 <b>第${cycleNum}サイクルで4時間を超過しています！</b> 至急30分以上の休憩をとってください。`;
-    } else if (remainingMin <= 45) {
-      remEl.innerText = `あと ${minToHM(remainingMin)}`;
+      adviceEl.innerHTML = `🏨 宿泊中です。出発時刻から、連続走行0:00で再スタートします。`;
+    } else if (state === 'break' && r.stateInfo >= 10 && r.valid === 0) {
+      remEl.innerText = `あと ${fmtHM(Math.max(0, remaining))}`;
+      remEl.className = 'c430-val c430-alert-ok';
+      adviceEl.innerHTML = `✅ <b>休憩30分OK！</b> 連続走行を0に戻しました。${resetNote}`;
+    } else if (state === 'break') {
+      remEl.innerText = `あと ${fmtHM(Math.max(0, remaining))}`;
       remEl.className = 'c430-val c430-alert-warn';
-      adviceEl.innerHTML = `🟡 <b>もうすぐ4時間です！</b> 第${cycleNum}サイクルの残り休憩を確保してください。`;
+      if (r.stateInfo >= 10) {
+        adviceEl.innerHTML = `☕ 休憩中 ${r.stateInfo}分（累計 ${r.valid}/30分で連続走行が0に戻ります）${resetNote}`;
+      } else {
+        adviceEl.innerHTML = `☕ 休憩中 ${r.stateInfo}分（10分未満は休憩に数えません）${resetNote}`;
+      }
+    } else if (remaining <= 0) {
+      remEl.innerText = '0:00（430超過！）';
+      remEl.className = 'c430-val c430-alert-ng';
+      adviceEl.innerHTML = `🔴 <b>連続走行が4時間を超えています！</b> 至急、休憩を取ってください（合計30分・1回10分以上）。${resetNote}`;
+    } else if (remaining <= 45) {
+      remEl.innerText = `あと ${fmtHM(remaining)}`;
+      remEl.className = 'c430-val c430-alert-warn';
+      adviceEl.innerHTML = `🟡 <b>もうすぐ4時間です！</b> 休憩を合計30分取ると0に戻ります。${resetNote}`;
     } else {
-      remEl.innerText = `あと ${minToHM(remainingMin)}`;
+      remEl.innerText = `あと ${fmtHM(remaining)}`;
       remEl.className = 'c430-val c430-alert-ok';
-      adviceEl.innerHTML = `💡 第${cycleNum}サイクル継続中。有効休憩を取ると次のサイクルへ進みます。`;
+      adviceEl.innerHTML = `💡 連続走行中。4時間までに休憩を合計30分（1回10分以上）取ると0に戻ります。${resetNote}`;
     }
   }
 
@@ -440,7 +551,11 @@
     const dt = document.getElementById('selected_date').value;
     const baseFields = ['t_start', 't_return', 'd_start', 'd_return'];
     baseFields.forEach(id => {
-      localStorage.setItem(`lorry_${dt}_${id}`, document.getElementById(id).value);
+      const el = document.getElementById(id);
+      let v = el.value;
+      // 前回入庫から自動入力しただけの出庫距離は保存しない（次回また最新値で埋める）
+      if (id === 'd_start' && el.dataset.auto === '1') v = '';
+      localStorage.setItem(`lorry_${dt}_${id}`, v);
     });
 
     const breaksData = [];
@@ -467,6 +582,17 @@
       });
     });
     localStorage.setItem(`lorry_${dt}_stops`, JSON.stringify(stopsData));
+
+    const lodgesData = [];
+    document.querySelectorAll('.lodge-card').forEach(card => {
+      const cid = card.id.replace('lodge_card_', '');
+      lodgesData.push({
+        name: document.getElementById(`lodge_name_${cid}`).value,
+        a: document.getElementById(`t_l_arr_${cid}`).value,
+        d: document.getElementById(`t_l_dep_${cid}`).value
+      });
+    });
+    localStorage.setItem(`lorry_${dt}_lodges`, JSON.stringify(lodgesData));
   }
 
   function loadDateData() {
@@ -476,6 +602,20 @@
       const savedVal = localStorage.getItem(`lorry_${dt}_${id}`);
       document.getElementById(id).value = savedVal !== null ? savedVal : '';
     });
+
+    // 出庫距離が未入力なら、前回の入庫距離を自動で入れる
+    const dStartEl = document.getElementById('d_start');
+    const hintEl = document.getElementById('d_start_hint');
+    dStartEl.dataset.auto = '';
+    hintEl.innerHTML = '';
+    if (!dStartEl.value) {
+      const prev = findPrevReturn(dt);
+      if (prev) {
+        dStartEl.value = prev.dist;
+        dStartEl.dataset.auto = '1';
+        hintEl.innerHTML = `前回入庫<br>${prev.label}`;
+      }
+    }
 
     document.getElementById('breaks_container').innerHTML = '';
     breakCount = 0;
@@ -505,6 +645,19 @@
       }
     } else {
       addStopCard();
+    }
+
+    document.getElementById('lodges_container').innerHTML = '';
+    lodgeCount = 0;
+    const savedLodges = localStorage.getItem(`lorry_${dt}_lodges`);
+    let lodgesData = [];
+    if (savedLodges) {
+      try { lodgesData = JSON.parse(savedLodges) || []; } catch (e) { lodgesData = []; }
+    }
+    if (lodgesData.length > 0) {
+      lodgesData.forEach(data => addLodgeCard(data));
+    } else {
+      addLodgeCard();
     }
 
     calcLabor();
@@ -556,6 +709,20 @@
     document.getElementById('r_empty').innerText = empty > 0 ? empty.toFixed(1) : 0;
   }
 
+  function fallbackCopy(text, dt) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    alert(ok ? `${dt} のデータをコピーしました！` : 'コピーできませんでした。');
+  }
+
   function copyData() {
     const dt = document.getElementById('selected_date').value;
     
@@ -579,17 +746,33 @@
       stopsText += `・${name}：到着 ${document.getElementById(`t_arrive_${cid}`).value || '--:--'}（${document.getElementById(`d_arrive_${cid}`).value || '--'}km） / 荷卸 ${document.getElementById(`t_u_start_${cid}`).value || '--:--'} ～ ${document.getElementById(`t_u_end_${cid}`).value || '--:--'}\n`;
     });
 
+    let lodgesText = '';
+    document.querySelectorAll('.lodge-card').forEach((card, index) => {
+      const cid = card.id.replace('lodge_card_', '');
+      const lname = document.getElementById(`lodge_name_${cid}`).value;
+      const la = document.getElementById(`t_l_arr_${cid}`).value;
+      const ld = document.getElementById(`t_l_dep_${cid}`).value;
+      if (lname || la || ld) {
+        const shownName = lname || `宿泊地${index + 1}`;
+        lodgesText += `・宿泊 ${shownName}：到着 ${la || '--:--'} / 出発 ${ld || '--:--'}\n`;
+      }
+    });
+
     const text = `【運行メモ (${dt})】
 ・出庫：${document.getElementById('t_start').value} （${document.getElementById('d_start').value}km）
-${breaksText}${stopsText}・帰社：${document.getElementById('t_return').value} （${document.getElementById('d_return').value}km）
+${breaksText}${stopsText}${lodgesText}・帰社：${document.getElementById('t_return').value} （${document.getElementById('d_return').value}km）
 -------------
 ・総走行：${document.getElementById('r_total').innerText} km (入庫-出庫)
-・実車 ：${document.getElementById('r_actual').innerText} km (最終客先-出庫)
-・空車 ：${document.getElementById('r_empty').innerText} km (入庫-最終客先)`;
+・実車　：${document.getElementById('r_actual').innerText} km (最終客先-出庫)
+・空車　：${document.getElementById('r_empty').innerText} km (入庫-最終客先)`;
 
-    navigator.clipboard.writeText(text).then(() => {
-      alert(`${dt} のデータをコピーしました！`);
-    });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert(`${dt} のデータをコピーしました！`);
+      }).catch(() => fallbackCopy(text, dt));
+    } else {
+      fallbackCopy(text, dt);
+    }
   }
 
   function resetForm() {
@@ -599,6 +782,7 @@ ${breaksText}${stopsText}・帰社：${document.getElementById('t_return').value
       baseFields.forEach(id => localStorage.removeItem(`lorry_${dt}_${id}`));
       localStorage.removeItem(`lorry_${dt}_breaks`);
       localStorage.removeItem(`lorry_${dt}_stops`);
+      localStorage.removeItem(`lorry_${dt}_lodges`);
       loadDateData();
     }
   }

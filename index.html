@@ -9,14 +9,14 @@
   .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
   h2 { margin: 0 0 12px 0; font-size: 17px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 6px; }
   .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  
-  /* 休憩用レイアウト（11:15が見切れないよう横幅を確保） */
-  .break-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; background: #f8f9fa; padding: 8px 6px; border-radius: 6px; border: 1px solid #e9ecef; }
-  .break-title { font-weight: bold; font-size: 14px; color: #444; width: 14%; flex-shrink: 0; white-space: nowrap; }
-  .break-group { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 42%; min-width: 0; }
+
+  /* 休憩用レイアウト（見切れ防止・改行なし） */
+  .break-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 10px; background: #f8f9fa; padding: 8px 6px; border-radius: 6px; border: 1px solid #e9ecef; }
+  .break-title { font-weight: bold; font-size: 14px; color: #444; width: 13%; flex-shrink: 0; white-space: nowrap; }
+  .break-group { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 42.5%; min-width: 0; }
   .break-group span { font-size: 12px; color: #555; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
   .break-group input[type="time"] { flex: 1; min-width: 0; width: auto; padding: 5px 2px; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; text-align: center; box-sizing: border-box; -webkit-appearance: none; }
-  .break-group button.time-btn { width: 34px; flex-shrink: 0; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 13px; }
+  .break-group button.time-btn { width: 32px; flex-shrink: 0; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 13px; }
 
   /* 立ち寄り先カード */
   .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
@@ -30,13 +30,13 @@
   input.stay-place-input { width: 60%; text-align: left; padding: 8px 10px; }
   button.time-btn { width: 22%; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; }
   button.time-btn:active { background: #0056b3; }
-  
+
   .add-btn { width: 100%; padding: 10px; background: #17a2b8; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; margin-bottom: 10px; }
-  
+
   /* 労務チェック */
   .limit-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; border-radius: 6px; margin: 10px 0; font-size: 16px; line-height: 1.7; }
   .limit-title { font-weight: bold; color: #856404; font-size: 17px; margin-bottom: 6px; border-bottom: 1px dashed #ffe8a1; padding-bottom: 4px; }
-  
+
   /* 430（ヨンサンマル）専用表示枠 */
   .c430-box { background: #e8f4f8; border: 1px solid #b8daff; border-radius: 8px; padding: 12px; margin-top: 10px; }
   .c430-title { font-weight: bold; font-size: 15px; color: #004085; margin-bottom: 8px; display: flex; justify-content: space-between; }
@@ -52,7 +52,7 @@
   .result-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
   .calc-formula { font-size: 12px; color: #6c757d; font-weight: normal; margin-left: 4px; }
   .result-val { color: #d9534f; font-size: 20px; font-weight: bold; }
-  
+
   .copy-btn { width: 100%; padding: 14px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 17px; font-weight: bold; margin-top: 5px; }
   .reset-btn { width: 100%; padding: 10px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 14px; margin-top: 15px; }
   .date-card { background: #e7f1ff; border: 1px solid #b6d4fe; }
@@ -79,7 +79,7 @@
     <input type="number" id="d_start" placeholder="km" oninput="calcDist(); saveData();">
     <div style="width: 22%;"></div>
   </div>
-  
+
   <div id="labor_info" class="limit-box" style="display:none;">
     <div class="limit-title" id="limit_header">【本日（00:00出庫）の目安】</div>
     🟢 <span id="limit_6h" style="font-weight:bold;">--:--</span> まで帰社 ➔ <b>休憩なし</b><br>
@@ -115,7 +115,6 @@
       💡 有効休憩30分で連続走行が0:00（停止）になり、休憩終了で次の4時間カウントが始まります。
     </div>
   </div>
-
 </div>
 
 <div class="card">
@@ -246,7 +245,7 @@
       <div class="break-group">
         <span>終了</span>
         <input type="time" id="t_b_e_${id}" value="${data.e || ''}" onchange="updateAll();">
-        <button class="time-btn" onclick="setTime('t_b_e_${id}', true)">今</button>
+        <button class="time-btn" onclick="setTime('t_b_e_${id}')">今</button>
       </div>
     `;
     container.appendChild(row);
@@ -297,7 +296,7 @@
     }
   }
 
-  function setTime(id, isBreakEnd = false) {
+  function setTime(id) {
     const now = new Date();
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
@@ -306,7 +305,7 @@
   }
 
   function timeToMin(tStr) {
-    if(!tStr) return null;
+    if (!tStr) return null;
     const [h, m] = tStr.split(':').map(Number);
     return h * 60 + m;
   }
@@ -484,4 +483,6 @@
     if (savedBreaks) {
       const breaksData = JSON.parse(savedBreaks);
       if (breaksData.length > 0) {
-        breaksData.forEach(data => addBre
+        breaksData.forEach(data => addBreakCard(data));
+      } else {
+        addBre

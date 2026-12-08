@@ -10,13 +10,13 @@
   h2 { margin: 0 0 12px 0; font-size: 17px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 6px; }
   .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   
-  /* 休憩用レイアウト */
-  .break-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; background: #f8f9fa; padding: 8px; border-radius: 6px; border: 1px solid #e9ecef; }
-  .break-title { font-weight: bold; font-size: 15px; color: #444; width: 18%; }
-  .break-group { display: flex; align-items: center; justify-content: space-between; width: 40%; }
-  .break-group span { font-size: 13px; color: #555; margin-right: 3px; font-weight: bold; }
-  .break-group input[type="time"] { width: 55%; padding: 6px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
-  .break-group button.time-btn { width: 38%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
+  /* 休憩用レイアウト（11:15が見切れないよう横幅を確保） */
+  .break-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; background: #f8f9fa; padding: 8px 6px; border-radius: 6px; border: 1px solid #e9ecef; }
+  .break-title { font-weight: bold; font-size: 14px; color: #444; width: 14%; flex-shrink: 0; white-space: nowrap; }
+  .break-group { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 42%; min-width: 0; }
+  .break-group span { font-size: 12px; color: #555; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
+  .break-group input[type="time"] { flex: 1; min-width: 0; width: auto; padding: 5px 2px; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; text-align: center; box-sizing: border-box; -webkit-appearance: none; }
+  .break-group button.time-btn { width: 34px; flex-shrink: 0; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 13px; }
 
   /* 立ち寄り先カード */
   .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
@@ -318,10 +318,6 @@
     return `${h}:${String(m).padStart(2, '0')}`;
   }
 
-  /*
-    連続走行が0（有効休憩30分達成）になったら停止し、
-    休憩「終了」が入力されたらその時刻から次の4時間カウントを開始するロジック
-  */
   function calc430() {
     const startMin = timeToMin(document.getElementById('t_start').value);
     if (startMin === null) {
@@ -341,7 +337,6 @@
     }
     if (endMin < startMin) endMin += 1440;
 
-    // 休憩一覧を収集（開始・終了が揃っているもの）
     let breaks = [];
     const breakRows = document.querySelectorAll('.break-row');
     breakRows.forEach(row => {
@@ -370,7 +365,6 @@
       const b = breaks[i];
       if (b.e > endMin) continue;
 
-      // すでに0になって停止している場合、この休憩の終了時刻から新カウント開始
       if (isStoppedAtZero) {
         segmentStart = b.e;
         segmentValidBreak = 0;
@@ -385,7 +379,6 @@
       }
       segmentTotalBreak += b.dur;
 
-      // 合計30分以上の有効休憩に達したら、この休憩終了時点で0になり停止
       if (segmentValidBreak >= 30) {
         isStoppedAtZero = true;
         lastCompletedBreakEnd = b.e;
@@ -491,133 +484,4 @@
     if (savedBreaks) {
       const breaksData = JSON.parse(savedBreaks);
       if (breaksData.length > 0) {
-        breaksData.forEach(data => addBreakCard(data));
-      } else {
-        addBreakCard();
-      }
-    } else {
-      addBreakCard();
-      addBreakCard();
-      addBreakCard();
-    }
-
-    document.getElementById('stops_container').innerHTML = '';
-    stopCount = 0;
-    const savedStops = localStorage.getItem(`lorry_${dt}_stops`);
-    if (savedStops) {
-      const stopsData = JSON.parse(savedStops);
-      if (stopsData.length > 0) {
-        stopsData.forEach(data => addStopCard(data));
-      } else {
-        addStopCard();
-      }
-    } else {
-      addStopCard();
-    }
-
-    calcLabor();
-    calc430();
-    calcDist();
-  }
-
-  function calcLabor() {
-    const startTimeVal = document.getElementById('t_start').value;
-    if (!startTimeVal) {
-      document.getElementById('labor_info').style.display = 'none';
-      return;
-    }
-
-    const [h, m] = startTimeVal.split(':').map(Number);
-    const addHours = (baseH, baseM, addH) => {
-      let targetH = baseH + addH;
-      if (targetH >= 24) targetH -= 24;
-      return `${String(targetH).padStart(2, '0')}:${String(baseM).padStart(2, '0')}`;
-    };
-
-    document.getElementById('limit_header').innerText = `【本日（${startTimeVal}出庫）の目安】`;
-    document.getElementById('limit_6h').innerText = addHours(h, m, 6);
-    document.getElementById('limit_8h').innerText = addHours(h, m, 8);
-    document.getElementById('limit_8h_over').innerText = addHours(h, m, 8);
-    document.getElementById('limit_13h').innerText = addHours(h, m, 13);
-    document.getElementById('labor_info').style.display = 'block';
-  }
-
-  function calcDist() {
-    const dStart = parseFloat(document.getElementById('d_start').value) || 0;
-    const dReturn = parseFloat(document.getElementById('d_return').value) || 0;
-
-    let lastStopDist = 0;
-    const cards = document.querySelectorAll('.stop-card');
-    cards.forEach(card => {
-      const cid = card.id.replace('stop_card_', '');
-      const dist = parseFloat(document.getElementById(`d_arrive_${cid}`).value) || 0;
-      if (dist > 0) lastStopDist = dist;
-    });
-
-    let total = 0, actual = 0, empty = 0;
-    if (dReturn && dStart) total = dReturn - dStart;
-    if (lastStopDist && dStart) actual = lastStopDist - dStart;
-    if (dReturn && lastStopDist) empty = dReturn - lastStopDist;
-
-    document.getElementById('r_total').innerText = total > 0 ? total.toFixed(1) : 0;
-    document.getElementById('r_actual').innerText = actual > 0 ? actual.toFixed(1) : 0;
-    document.getElementById('r_empty').innerText = empty > 0 ? empty.toFixed(1) : 0;
-  }
-
-  function copyData() {
-    const dt = document.getElementById('selected_date').value;
-    
-    let breaksText = '';
-    const breakRows = document.querySelectorAll('.break-row');
-    breakRows.forEach((row, index) => {
-      const rid = row.id.replace('break_row_', '');
-      const s = document.getElementById(`t_b_s_${rid}`).value;
-      const e = document.getElementById(`t_b_e_${rid}`).value;
-      if (s || e) {
-        breaksText += `・休憩${index + 1}：${s || '--:--'} ～ ${e || '--:--'}\n`;
-      }
-    });
-    if(!breaksText) breaksText = '・休憩：なし\n';
-
-    let stopsText = '';
-    const cards = document.querySelectorAll('.stop-card');
-    cards.forEach((card, index) => {
-      const cid = card.id.replace('stop_card_', '');
-      const name = document.getElementById(`stop_name_${cid}`).value || `客先${index + 1}`;
-      stopsText += `・${name}：到着 ${document.getElementById(`t_arrive_${cid}`).value || '--:--'}（${document.getElementById(`d_arrive_${cid}`).value || '--'}km） / 荷卸 ${document.getElementById(`t_u_start_${cid}`).value || '--:--'} ～ ${document.getElementById(`t_u_end_${cid}`).value || '--:--'}\n`;
-    });
-
-    const stayPlace = document.getElementById('stay_place').value;
-    const stayArr = document.getElementById('t_stay_arrive').value;
-    const stayDep = document.getElementById('t_stay_depart').value;
-    const stayText = (stayPlace || stayArr || stayDep)
-      ? `・宿泊：${stayPlace || '未入力'}（着 ${stayArr || '--:--'} / 発 ${stayDep || '--:--'}）\n`
-      : '';
-
-    const text = `【運行メモ (${dt})】
-・出庫：${document.getElementById('t_start').value} （${document.getElementById('d_start').value}km）
-${breaksText}${stopsText}${stayText}・帰社：${document.getElementById('t_return').value} （${document.getElementById('d_return').value}km）
--------------
-・総走行：${document.getElementById('r_total').innerText} km (入庫-出庫)
-・実車　：${document.getElementById('r_actual').innerText} km (最終客先-出庫)
-・空車　：${document.getElementById('r_empty').innerText} km (入庫-最終客先)`;
-
-    navigator.clipboard.writeText(text).then(() => {
-      alert(`${dt} のデータをコピーしました！`);
-    });
-  }
-
-  function resetForm() {
-    const dt = document.getElementById('selected_date').value;
-    if(confirm(`${dt} の入力内容を消去してクリアしますか？`)) {
-      const baseFields = ['t_start', 'stay_place', 't_stay_arrive', 't_stay_depart', 't_return', 'd_start', 'd_return'];
-      baseFields.forEach(id => localStorage.removeItem(`lorry_${dt}_${id}`));
-      localStorage.removeItem(`lorry_${dt}_breaks`);
-      localStorage.removeItem(`lorry_${dt}_stops`);
-      loadDateData();
-    }
-  }
-</script>
-
-</body>
-</html>
+        breaksData.forEach(data => addBre

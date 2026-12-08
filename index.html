@@ -10,28 +10,30 @@
   h2 { margin: 0 0 12px 0; font-size: 17px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 6px; }
   .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 
-  /* 休憩用レイアウト（11:15が切れないよう横幅を確保） */
-  .break-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 10px; background: #f8f9fa; padding: 8px 5px; border-radius: 6px; border: 1px solid #e9ecef; }
-  .break-title { font-weight: bold; font-size: 13px; color: #444; width: 46px; flex-shrink: 0; white-space: nowrap; }
-  .break-group { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
-  .break-group span { font-size: 11px; color: #555; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
-  .break-group input[type="time"] { width: 100%; min-width: 0; padding: 5px 1px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; text-align: center; box-sizing: border-box; -webkit-appearance: none; }
-  .break-group button.time-btn { width: 30px; flex-shrink: 0; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; }
+  /* 休憩用レイアウト（11:15や開始・終了が見切れないレイアウト） */
+  .break-card { background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e2e6ea; margin-bottom: 10px; }
+  .break-title { font-weight: bold; font-size: 15px; color: #333; margin-bottom: 8px; }
+  .break-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .break-line:last-child { margin-bottom: 0; }
+  .break-line span { font-size: 14px; font-weight: bold; color: #555; width: 42px; flex-shrink: 0; }
+  .break-line input[type="time"] { flex: 1; padding: 7px 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; text-align: center; background: #fff; box-sizing: border-box; }
+  .break-line button.time-btn { width: 64px; flex-shrink: 0; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
+  .break-line button.time-btn:active { background: #0056b3; }
 
   /* 立ち寄り先カード */
   .stop-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
   .stop-header { font-weight: bold; font-size: 15px; color: #007bff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .stop-name-input { width: 60%; padding: 6px 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+  .stop-name-input { width: 65%; padding: 6px 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
   .del-stop-btn { background: #dc3545; color: white; border: none; border-radius: 4px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
 
   label { font-weight: bold; width: 35%; font-size: 16px; }
-  input[type="time"], input[type="number"], input[type="date"], input[type="text"] { width: 38%; padding: 8px; font-size: 17px; border: 1px solid #ccc; border-radius: 6px; text-align: center; -webkit-appearance: none; box-sizing: border-box; }
-  input[type="date"] { width: 60%; font-weight: bold; color: #007bff; background: #fff; }
+  input[type="time"], input[type="number"], input[type="date"], input[type="text"] { width: 38%; padding: 8px; font-size: 17px; border: 1px solid #ccc; border-radius: 6px; text-align: center; box-sizing: border-box; background: #fff; }
+  input[type="date"] { width: 60%; font-weight: bold; color: #007bff; }
   input.stay-place-input { width: 60%; text-align: left; padding: 8px 10px; }
-  button.time-btn { width: 22%; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; }
+  button.time-btn { width: 22%; padding: 8px 0; background: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
   button.time-btn:active { background: #0056b3; }
 
-  .add-btn { width: 100%; padding: 10px; background: #17a2b8; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; margin-bottom: 10px; }
+  .add-btn { width: 100%; padding: 10px; background: #17a2b8; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; margin-bottom: 10px; cursor: pointer; }
 
   /* 労務チェック */
   .limit-box { background: #fff3cd; border-left: 5px solid #ffc107; padding: 12px; border-radius: 6px; margin: 10px 0; font-size: 16px; line-height: 1.7; }
@@ -53,8 +55,8 @@
   .calc-formula { font-size: 12px; color: #6c757d; font-weight: normal; margin-left: 4px; }
   .result-val { color: #d9534f; font-size: 20px; font-weight: bold; }
 
-  .copy-btn { width: 100%; padding: 14px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 17px; font-weight: bold; margin-top: 5px; }
-  .reset-btn { width: 100%; padding: 10px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 14px; margin-top: 15px; }
+  .copy-btn { width: 100%; padding: 14px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 17px; font-weight: bold; margin-top: 5px; cursor: pointer; }
+  .reset-btn { width: 100%; padding: 10px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 14px; margin-top: 15px; cursor: pointer; }
   .date-card { background: #e7f1ff; border: 1px solid #b6d4fe; }
 </style>
 </head>
@@ -72,7 +74,7 @@
   <div class="row">
     <label>出庫（点呼）</label>
     <input type="time" id="t_start" onchange="updateAll();">
-    <button class="time-btn" onclick="setTime('t_start')">今</button>
+    <button type="button" class="time-btn" onclick="setTime('t_start')">今</button>
   </div>
   <div class="row">
     <label>出庫距離</label>
@@ -91,7 +93,7 @@
 
   <!-- 休憩リスト表示領域 -->
   <div id="breaks_container" style="margin-top: 10px;"></div>
-  <button class="add-btn" onclick="addBreakCard(); updateAll();" style="background:#6c757d; margin-top:5px; margin-bottom:5px;">＋ 休憩を追加</button>
+  <button type="button" class="add-btn" onclick="addBreakCard(); updateAll();" style="background:#6c757d; margin-top:5px; margin-bottom:5px;">＋ 休憩を追加</button>
 
   <!-- 430（ヨンサンマル）表示領域 -->
   <div id="c430_info" class="c430-box" style="display:none;">
@@ -120,7 +122,7 @@
 <div class="card">
   <h2>🏬 立ち寄り先（客先）</h2>
   <div id="stops_container"></div>
-  <button class="add-btn" onclick="addStopCard(); saveData();">＋ 立ち寄り先を追加</button>
+  <button type="button" class="add-btn" onclick="addStopCard(); saveData();">＋ 立ち寄り先を追加</button>
 </div>
 
 <div class="card">
@@ -132,12 +134,12 @@
   <div class="row">
     <label>到着時間</label>
     <input type="time" id="t_stay_arrive" onchange="saveData();">
-    <button class="time-btn" onclick="setTime('t_stay_arrive')">今</button>
+    <button type="button" class="time-btn" onclick="setTime('t_stay_arrive')">今</button>
   </div>
   <div class="row" style="margin-bottom:0;">
     <label>出発時間</label>
     <input type="time" id="t_stay_depart" onchange="saveData();">
-    <button class="time-btn" onclick="setTime('t_stay_depart')">今</button>
+    <button type="button" class="time-btn" onclick="setTime('t_stay_depart')">今</button>
   </div>
 </div>
 
@@ -146,7 +148,7 @@
   <div class="row">
     <label>入庫（帰社）</label>
     <input type="time" id="t_return" onchange="updateAll();">
-    <button class="time-btn" onclick="setTime('t_return')">今</button>
+    <button type="button" class="time-btn" onclick="setTime('t_return')">今</button>
   </div>
   <div class="row">
     <label>入庫距離</label>
@@ -170,8 +172,8 @@
   </div>
 </div>
 
-<button class="copy-btn" onclick="copyData()">選択した日のデータを全コピー</button>
-<button class="reset-btn" onclick="resetForm()">選択した日のデータをクリア</button>
+<button type="button" class="copy-btn" onclick="copyData()">選択した日のデータを全コピー</button>
+<button type="button" class="reset-btn" onclick="resetForm()">選択した日のデータをクリア</button>
 
 <script>
   let stopCount = 0;
@@ -232,23 +234,23 @@
     breakCount++;
     const id = breakCount;
     const container = document.getElementById('breaks_container');
-    const row = document.createElement('div');
-    row.className = 'break-row';
-    row.id = `break_row_${id}`;
-    row.innerHTML = `
-      <span class="break-title">休憩${id}</span>
-      <div class="break-group">
+    const card = document.createElement('div');
+    card.className = 'break-card';
+    card.id = `break_card_${id}`;
+    card.innerHTML = `
+      <div class="break-title">休憩${id}</div>
+      <div class="break-line">
         <span>開始</span>
         <input type="time" id="t_b_s_${id}" value="${data.s || ''}" onchange="updateAll();">
-        <button class="time-btn" onclick="setTime('t_b_s_${id}')">今</button>
+        <button type="button" class="time-btn" onclick="setTime('t_b_s_${id}')">今</button>
       </div>
-      <div class="break-group">
+      <div class="break-line">
         <span>終了</span>
         <input type="time" id="t_b_e_${id}" value="${data.e || ''}" onchange="updateAll();">
-        <button class="time-btn" onclick="setTime('t_b_e_${id}')">今</button>
+        <button type="button" class="time-btn" onclick="setTime('t_b_e_${id}')">今</button>
       </div>
     `;
-    container.appendChild(row);
+    container.appendChild(card);
   }
 
   function addStopCard(data = {}) {
@@ -261,22 +263,22 @@
     card.innerHTML = `
       <div class="stop-header">
         <input type="text" id="stop_name_${id}" value="${data.name || ''}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="saveData();">
-        ${id > 1 ? `<button class="del-stop-btn" onclick="removeStopCard(${id})">削除</button>` : '<span>(1番目)</span>'}
+        ${id > 1 ? `<button type="button" class="del-stop-btn" onclick="removeStopCard(${id})">削除</button>` : '<span>(1番目)</span>'}
       </div>
       <div class="row">
         <label>到着</label>
         <input type="time" id="t_arrive_${id}" value="${data.t_arrive || ''}" onchange="saveData();">
-        <button class="time-btn" onclick="setTime('t_arrive_${id}')">今</button>
+        <button type="button" class="time-btn" onclick="setTime('t_arrive_${id}')">今</button>
       </div>
       <div class="row">
         <label>荷卸開始</label>
         <input type="time" id="t_u_start_${id}" value="${data.t_u_start || ''}" onchange="saveData();">
-        <button class="time-btn" onclick="setTime('t_u_start_${id}')">今</button>
+        <button type="button" class="time-btn" onclick="setTime('t_u_start_${id}')">今</button>
       </div>
       <div class="row">
         <label>荷卸終了</label>
         <input type="time" id="t_u_end_${id}" value="${data.t_u_end || ''}" onchange="saveData();">
-        <button class="time-btn" onclick="setTime('t_u_end_${id}')">今</button>
+        <button type="button" class="time-btn" onclick="setTime('t_u_end_${id}')">今</button>
       </div>
       <div class="row">
         <label>到着距離</label>
@@ -300,8 +302,11 @@
     const now = new Date();
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
-    document.getElementById(id).value = `${hours}:${minutes}`;
-    updateAll();
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = `${hours}:${minutes}`;
+      updateAll();
+    }
   }
 
   function timeToMin(tStr) {
@@ -337,9 +342,9 @@
     if (endMin < startMin) endMin += 1440;
 
     let breaks = [];
-    const breakRows = document.querySelectorAll('.break-row');
-    breakRows.forEach(row => {
-      const rid = row.id.replace('break_row_', '');
+    const breakCards = document.querySelectorAll('.break-card');
+    breakCards.forEach(card => {
+      const rid = card.id.replace('break_card_', '');
       const sMin = timeToMin(document.getElementById(`t_b_s_${rid}`).value);
       const eMin = timeToMin(document.getElementById(`t_b_e_${rid}`).value);
       if (sMin !== null && eMin !== null) {
@@ -436,9 +441,9 @@
     });
 
     const breaksData = [];
-    const breakRows = document.querySelectorAll('.break-row');
-    breakRows.forEach(row => {
-      const rid = row.id.replace('break_row_', '');
+    const breakCards = document.querySelectorAll('.break-card');
+    breakCards.forEach(card => {
+      const rid = card.id.replace('break_card_', '');
       breaksData.push({
         s: document.getElementById(`t_b_s_${rid}`).value,
         e: document.getElementById(`t_b_e_${rid}`).value
@@ -478,13 +483,4 @@
     }
 
     document.getElementById('breaks_container').innerHTML = '';
-    breakCount = 0;
-    const savedBreaks = localStorage.getItem(`lorry_${dt}_breaks`);
-    if (savedBreaks) {
-      const breaksData = JSON.parse(savedBreaks);
-      if (breaksData.length > 0) {
-        breaksData.forEach(data => addBreakCard(data));
-      } else {
-        addBreakCard();
-        addBreakCard();
-    
+    breakCo

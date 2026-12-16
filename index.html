@@ -162,7 +162,7 @@
       <div><b>実車距離</b> <span class="calc-formula">（最終客先 - 出庫）</span></div>
       <div><span class="result-val" id="r_actual">0</span> km</div>
     </div>
-    <div class="result-item">
+    <div class="result-item" id="r_empty_item">
       <div><b>空車距離</b> <span class="calc-formula">（入庫 - 最終客先）</span></div>
       <div><span class="result-val" id="r_empty">0</span> km</div>
     </div>
@@ -397,22 +397,22 @@
     card.id = `stop_card_${id}`;
     card.innerHTML = `
       <div class="stop-header">
-        <input autocomplete="off" type="text" id="stop_name_${id}" value="${esc(data.name)}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="saveData();">
+        <input autocomplete="off" type="text" id="stop_name_${id}" value="${esc(data.name)}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="calcDist(); saveData();">
         ${id > 1 ? `<button class="del-stop-btn" onclick="removeStopCard(${id})">削除</button>` : '<span>(1番目)</span>'}
       </div>
       <div class="row">
         <label>到着</label>
-        <input autocomplete="off" type="time" id="t_arrive_${id}" value="${data.t_arrive || ''}" onchange="saveData();">
+        <input autocomplete="off" type="time" id="t_arrive_${id}" value="${data.t_arrive || ''}" onchange="updateAll();">
         <button class="time-btn" onclick="setTime('t_arrive_${id}')">今</button>
       </div>
       <div class="row">
         <label>荷卸開始</label>
-        <input autocomplete="off" type="time" id="t_u_start_${id}" value="${data.t_u_start || ''}" onchange="saveData();">
+        <input autocomplete="off" type="time" id="t_u_start_${id}" value="${data.t_u_start || ''}" onchange="updateAll();">
         <button class="time-btn" onclick="setTime('t_u_start_${id}')">今</button>
       </div>
       <div class="row">
         <label>荷卸終了</label>
-        <input autocomplete="off" type="time" id="t_u_end_${id}" value="${data.t_u_end || ''}" onchange="saveData();">
+        <input autocomplete="off" type="time" id="t_u_end_${id}" value="${data.t_u_end || ''}" onchange="updateAll();">
         <button class="time-btn" onclick="setTime('t_u_end_${id}')">今</button>
       </div>
       <div class="row">
@@ -430,6 +430,7 @@
       card.remove();
       saveData();
       calcDist();
+      calc430();
     }
   }
 
@@ -511,7 +512,9 @@
 
   // startMin: 出庫(分) / endTod: 現在 or 入庫(分)
   // breaksIn: [{s, e}]（e が null なら休憩中） / lodgesIn: [{a, d}]（d が null なら宿泊中）
-  function compute430(startMin, endTod, breaksIn, lodgesIn) {
+  // staysIn: [{s, e}] 客先の滞在（到着〜荷卸終了。e が null なら滞在中）。30分以上で連続走行リセット
+  function compute430(startMin, endTod, breaksIn, lodgesIn, staysIn) {
+    staysIn = staysIn || [];
     // 宿泊（出庫以降の時系列に並べる）
     const lodgings = [];
     let lf = startMin;
@@ -523,34 +526,42 @@
       lf = (ld !== null) ? ld : la;
     });
 
-    // 休憩（入力順に時系列へ。宿泊をまたいだら翌日扱い）
-    const events = [];
-    let cursor = startMin;
-    let li = 0;
-    breaksIn.forEach(b => {
-      if (b.s === null) return;
-      let s = nextAbs(b.s, cursor);
-      while (li < lodgings.length && s >= lodgings[li].a && lodgings[li].d !== null) {
-        cursor = Math.max(cursor, lodgings[li].d);
-        s = nextAbs(b.s, cursor);
-        li++;
-      }
-      let e = null;
-      if (b.e !== null) {
-        e = nextAbs(b.e, s);
-        if (e - s > 360) return; // 6時間超は入力ミスとみなして無視
-      }
-      events.push({ type: 'break', s: s, e: e });
-      cursor = (e !== null) ? e : s;
-    });
+    // 休憩・客先滞在（それぞれ入力順に時系列へ。宿泊をまたいだら翌日扱い）
+    const anchor = (list, type) => {
+      const out = [];
+      let cur = startMin;
+      let li = 0;
+      list.forEach(b => {
+        if (b.s === null) return;
+        let s = nextAbs(b.s, cur);
+        while (li < lodgings.length && s >= lodgings[li].a && lodgings[li].d !== null) {
+          cur = Math.max(cur, lodgings[li].d);
+          s = nextAbs(b.s, cur);
+          li++;
+        }
+        let e = null;
+        if (b.e !== null) {
+          e = nextAbs(b.e, s);
+          if (e - s > 360) return; // 6時間超は入力ミスとみなして無視
+        }
+        out.push({ type: type, s: s, e: e });
+        cur = (e !== null) ? e : s;
+      });
+      return { out: out, cursor: cur };
+    };
+    const bk = anchor(breaksIn, 'break');
+    const st = anchor(staysIn, 'stay');
+    const events = bk.out.concat(st.out);
+    let cursor = Math.max(bk.cursor, st.cursor);
 
     // 現在（または入庫）時刻
     let end = nextAbs(endTod, cursor);
-    while (li < lodgings.length && end >= lodgings[li].a && lodgings[li].d !== null) {
-      cursor = Math.max(cursor, lodgings[li].d);
-      end = nextAbs(endTod, cursor);
-      li++;
-    }
+    lodgings.forEach(L => {
+      if (L.d !== null && end >= L.a) {
+        cursor = Math.max(cursor, L.d);
+        end = nextAbs(endTod, cursor);
+      }
+    });
 
     lodgings.forEach(L => events.push({ type: 'lodge', s: L.a, e: L.d }));
     events.sort((x, y) => x.s - y.s);
@@ -570,6 +581,15 @@
         // 宿泊は連続走行をリセット
         drive = 0; valid = 0; resets++; lastReset = ev.s;
         if (ongoing) state = 'lodging';
+      } else if (ev.type === 'stay') {
+        if (dur >= 30) {
+          // 客先に30分以上いたら（納品）連続走行リセット
+          drive = 0; valid = 0; resets++; lastReset = ev.s + 30;
+        } else {
+          // 30分未満の滞在はリセットにならない（走行扱い）
+          drive += dur;
+        }
+        if (ongoing) { state = 'stay'; stateInfo = dur; }
       } else {
         if (dur >= 10) {
           // 10分以上の休憩だけ有効。合計30分で連続走行リセット
@@ -606,6 +626,23 @@
     return arr;
   }
 
+  // 客先の滞在（到着〜荷卸終了）。到着が空なら荷卸開始を代わりに使う
+  // 荷卸終了が空の客先は、「最後の客先でまだ入庫していない」ときだけ滞在中として数える
+  // （入れ忘れで、後ろの走行までリセット扱いにならないようにするため）
+  function readStays(finished) {
+    const arr = [];
+    document.querySelectorAll('.stop-card').forEach(card => {
+      const cid = card.id.replace('stop_card_', '');
+      let s = timeToMin(document.getElementById(`t_arrive_${cid}`).value);
+      if (s === null) s = timeToMin(document.getElementById(`t_u_start_${cid}`).value);
+      const e = timeToMin(document.getElementById(`t_u_end_${cid}`).value);
+      arr.push({ s: s, e: e });
+    });
+    let lastIdx = -1;
+    arr.forEach((x, i) => { if (x.s !== null) lastIdx = i; });
+    return arr.filter((x, i) => x.s !== null && (x.e !== null || (!finished && i === lastIdx)));
+  }
+
   function calc430() {
     const startMin = timeToMin(document.getElementById('t_start').value);
     if (startMin === null) {
@@ -634,7 +671,7 @@
       });
     });
 
-    const r = compute430(startMin, endTod, breaks, readLodges());
+    const r = compute430(startMin, endTod, breaks, readLodges(), readStays(finished));
     const state = finished ? 'driving' : r.state;
     const remaining = 240 - r.drive;
 
@@ -650,6 +687,19 @@
       remEl.innerText = '宿泊中（リセット済み）';
       remEl.className = 'c430-val c430-alert-ok';
       adviceEl.innerHTML = `🏨 宿泊中です。出発時刻から、連続走行0:00で再スタートします。`;
+    } else if (state === 'stay' && r.stateInfo >= 30) {
+      remEl.innerText = `あと ${fmtHM(Math.max(0, remaining))}`;
+      remEl.className = 'c430-val c430-alert-ok';
+      adviceEl.innerHTML = `✅ <b>客先に30分以上滞在！</b> 連続走行を0に戻しました。${resetNote}`;
+    } else if (state === 'stay') {
+      if (remaining <= 0) {
+        remEl.innerText = '0:00（430超過！）';
+        remEl.className = 'c430-val c430-alert-ng';
+      } else {
+        remEl.innerText = `あと ${fmtHM(remaining)}`;
+        remEl.className = 'c430-val ' + (remaining <= 45 ? 'c430-alert-warn' : 'c430-alert-ok');
+      }
+      adviceEl.innerHTML = `🏬 客先に滞在中 ${r.stateInfo}分（30分でリセットされます）${resetNote}`;
     } else if (state === 'break' && r.stateInfo >= 10 && r.valid === 0) {
       remEl.innerText = `あと ${fmtHM(Math.max(0, remaining))}`;
       remEl.className = 'c430-val c430-alert-ok';
@@ -824,11 +874,14 @@
     const dReturn = parseFloat(document.getElementById('d_return').value) || 0;
 
     let lastStopDist = 0;
+    const stopList = [];
     const cards = document.querySelectorAll('.stop-card');
-    cards.forEach(card => {
+    cards.forEach((card, idx) => {
       const cid = card.id.replace('stop_card_', '');
       const dist = parseFloat(document.getElementById(`d_arrive_${cid}`).value) || 0;
       if (dist > 0) lastStopDist = dist;
+      const nm = document.getElementById(`stop_name_${cid}`).value.trim();
+      stopList.push({ name: nm || `客先${idx + 1}`, dist: dist });
     });
 
     let total = 0, actual = 0, empty = 0;
@@ -839,6 +892,24 @@
     document.getElementById('r_total').innerText = total > 0 ? total.toFixed(1) : 0;
     document.getElementById('r_actual').innerText = actual > 0 ? actual.toFixed(1) : 0;
     document.getElementById('r_empty').innerText = empty > 0 ? empty.toFixed(1) : 0;
+
+    // 客先と客先の間の距離（となり合う2件の到着距離が両方入っているとき）
+    document.querySelectorAll('.between-item').forEach(el => el.remove());
+    let ref = document.getElementById('r_empty_item');
+    for (let i = 1; i < stopList.length; i++) {
+      const a = stopList[i - 1], b = stopList[i];
+      if (!(a.dist > 0 && b.dist > 0)) continue;
+      const diff = b.dist - a.dist;
+      const kmText = diff > 0 ? `${diff.toFixed(1)} km` : '要確認';
+      const row = document.createElement('div');
+      row.className = 'result-item between-item';
+      row.dataset.label = `${a.name}→${b.name}`;
+      row.dataset.km = kmText;
+      row.innerHTML = `<div><b>${esc(a.name)} → ${esc(b.name)}</b> <span class="calc-formula">（客先間）</span></div>` +
+        `<div><span class="result-val">${diff > 0 ? diff.toFixed(1) : '要確認'}</span>${diff > 0 ? ' km' : ''}</div>`;
+      ref.insertAdjacentElement('afterend', row);
+      ref = row;
+    }
   }
 
   function copyText(text, okMsg) {
@@ -913,6 +984,11 @@
       stopsText += `・${name}：到着 ${document.getElementById(`t_arrive_${cid}`).value || '--:--'}（${document.getElementById(`d_arrive_${cid}`).value || '--'}km） / 荷卸 ${document.getElementById(`t_u_start_${cid}`).value || '--:--'} ～ ${document.getElementById(`t_u_end_${cid}`).value || '--:--'}\n`;
     });
 
+    let betweenText = '';
+    document.querySelectorAll('.between-item').forEach(r => {
+      betweenText += `\n・客先間 ${r.dataset.label}：${r.dataset.km}`;
+    });
+
     let lodgesText = '';
     document.querySelectorAll('.lodge-card').forEach((card, index) => {
       const cid = card.id.replace('lodge_card_', '');
@@ -931,7 +1007,7 @@ ${breaksText}${stopsText}${lodgesText}・帰社：${document.getElementById('t_r
 -------------
 ・総走行：${document.getElementById('r_total').innerText} km (入庫-出庫)
 ・実車　：${document.getElementById('r_actual').innerText} km (最終客先-出庫)
-・空車　：${document.getElementById('r_empty').innerText} km (入庫-最終客先)`;
+・空車　：${document.getElementById('r_empty').innerText} km (入庫-最終客先)${betweenText}`;
 
     copyText(text, `${dt} のデータをコピーしました！`);
   }

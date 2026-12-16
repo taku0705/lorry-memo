@@ -12,11 +12,13 @@
   
   /* 休憩用レイアウト（文字を大きく改善） */
   .break-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; background: #f8f9fa; padding: 8px; border-radius: 6px; border: 1px solid #e9ecef; }
-  .break-title { font-weight: bold; font-size: 15px; color: #444; width: 18%; }
-  .break-group { display: flex; align-items: center; justify-content: space-between; width: 40%; }
+  .break-title { font-weight: bold; font-size: 14px; color: #444; width: 14%; }
+  .break-group { display: flex; align-items: center; justify-content: space-between; width: 42%; }
   .break-group span { font-size: 13px; color: #555; margin-right: 3px; font-weight: bold; }
-  .break-group input[type="time"] { width: 55%; padding: 6px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
-  .break-group button.time-btn { width: 38%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
+  .break-group input[type="time"] { width: 62%; min-width: 0; box-sizing: border-box; padding: 6px 0; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
+  /* 時計アイコンが場所を取って時刻が見切れるので、休憩欄だけ非表示（タップすれば入力ダイヤルは開く） */
+  .break-group input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+  .break-group button.time-btn { width: 34%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
 
   /* 立ち寄り先カード・宿泊地カード */
   .stop-card, .lodge-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }

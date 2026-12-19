@@ -20,6 +20,15 @@
   .break-group input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
   .break-group button.time-btn { width: 34%; padding: 6px 0; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 14px; }
 
+  /* 過去の運行記録（客先名の下に表示） */
+  .hist-box { background: #eef7ee; border: 1px solid #b7dfb9; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 14px; line-height: 1.6; color: #234; }
+  .hist-title { font-weight: bold; color: #1e6b2e; margin-bottom: 4px; }
+  .hist-date { font-size: 13px; color: #555; font-weight: bold; margin-top: 4px; }
+  .hist-line { margin: 2px 0 6px; }
+  .hist-sub { color: #444; padding-left: 4px; }
+  .hist-box details { margin-top: 6px; border-top: 1px dashed #b7dfb9; padding-top: 4px; }
+  .hist-box summary { font-size: 13px; color: #1e6b2e; }
+
   /* 立ち寄り先カード・宿泊地カード */
   .stop-card, .lodge-card { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
   .stop-header { font-weight: bold; font-size: 15px; color: #007bff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -69,6 +78,9 @@
   <span id="open_banner_text"></span>
   <button class="time-btn" style="width:auto; padding:6px 14px; margin-left:8px;" onclick="gotoOpenRun()">開く</button>
 </div>
+
+<datalist id="stop_names"></datalist>
+<datalist id="lodge_names"></datalist>
 
 <div class="card date-card">
   <div class="row" style="margin-bottom:0;">
@@ -399,9 +411,10 @@
     card.id = `stop_card_${id}`;
     card.innerHTML = `
       <div class="stop-header">
-        <input autocomplete="off" type="text" id="stop_name_${id}" value="${esc(data.name)}" placeholder="客先名・場所を入力" class="stop-name-input" oninput="calcDist(); saveData();">
+        <input autocomplete="off" type="text" id="stop_name_${id}" value="${esc(data.name)}" placeholder="客先名・場所を入力" class="stop-name-input" list="stop_names" oninput="calcDist(); saveData(); scheduleHist(${id});">
         ${id > 1 ? `<button class="del-stop-btn" onclick="removeStopCard(${id})">削除</button>` : '<span>(1番目)</span>'}
       </div>
+      <div class="hist-box" id="hist_${id}" style="display:none;"></div>
       <div class="row">
         <label>到着</label>
         <input autocomplete="off" type="time" id="t_arrive_${id}" value="${data.t_arrive || ''}" onchange="updateAll();">
@@ -446,7 +459,7 @@
     card.id = `lodge_card_${id}`;
     card.innerHTML = `
       <div class="stop-header">
-        <input autocomplete="off" type="text" id="lodge_name_${id}" value="${esc(data.name)}" placeholder="宿泊地名・場所を入力" class="stop-name-input" oninput="saveData();">
+        <input autocomplete="off" type="text" id="lodge_name_${id}" value="${esc(data.name)}" placeholder="宿泊地名・場所を入力" class="stop-name-input" list="lodge_names" oninput="saveData();">
         ${id > 1 ? `<button class="del-stop-btn" onclick="removeLodgeCard(${id})">削除</button>` : '<span>(1番目)</span>'}
       </div>
       <div class="row">
@@ -729,6 +742,233 @@
     }
   }
 
+  // ==== TRIP CORE START ====
+  // 過去の運行1日分(rec)から、各時刻を「出庫からの通算分」に直す（日またぎ・宿泊対応）
+  // rec: { start, dStart, breaks:[{s,e}], lodges:[{name,a,d}], stops:[{name,arr,us,ue,dist}] }（時刻は分、なければnull）
+  function buildTrip(rec) {
+    const startMin = rec.start;
+    const lodgings = [];
+    let lf = startMin;
+    rec.lodges.forEach(l => {
+      if (l.a === null) return;
+      const la = nextAbs(l.a, lf);
+      const ld = (l.d !== null) ? nextAbs(l.d, la) : null;
+      lodgings.push({ name: l.name || '', a: la, d: ld });
+      lf = (ld !== null) ? ld : la;
+    });
+    const place = (tod, cur, st) => {
+      let s = nextAbs(tod, cur.v);
+      while (st.li < lodgings.length && s >= lodgings[st.li].a && lodgings[st.li].d !== null) {
+        cur.v = Math.max(cur.v, lodgings[st.li].d);
+        s = nextAbs(tod, cur.v);
+        st.li++;
+      }
+      return s;
+    };
+
+    const breaks = [];
+    {
+      const cur = { v: startMin }, st = { li: 0 };
+      rec.breaks.forEach(b => {
+        if (b.s === null || b.e === null) return;
+        const s = place(b.s, cur, st);
+        const e = nextAbs(b.e, s);
+        if (e - s > 360) return;
+        breaks.push({ s: s, e: e, dur: e - s });
+        cur.v = e;
+      });
+    }
+
+    const stops = [];
+    {
+      const cur = { v: startMin }, st = { li: 0 };
+      rec.stops.forEach(sp => {
+        const base = (sp.arr !== null) ? sp.arr : sp.us;
+        if (base === null) return;
+        const A = place(base, cur, st);
+        let U = (sp.us !== null) ? nextAbs(sp.us, A) : null;
+        if (U !== null && U - A > 720) U = null;
+        let E = (sp.ue !== null) ? nextAbs(sp.ue, (U !== null ? U : A)) : null;
+        if (E !== null && E - A > 720) E = null;
+        stops.push({ name: sp.name, norm: sp.norm, arr: A, us: U, ue: E, dist: sp.dist });
+        cur.v = (E !== null) ? E : (U !== null ? U : A);
+      });
+    }
+    return { start: startMin, dStart: rec.dStart, lodgings: lodgings, breaks: breaks, stops: stops };
+  }
+
+  // 区間の中で取った「30分以上の休憩」。出発から何分後に始めたかを返す（なければ空の配列）
+  function longBreaks(trip, from, to) {
+    if (from === null || to === null) return null;
+    return trip.breaks
+      .filter(b => b.s >= from && b.s < to && b.dur >= 30)
+      .map(b => ({ at: b.s - from, dur: b.dur }));
+  }
+
+  // i番目の客先に着くまでの区間を返す
+  //  1件目：会社 →（宿泊地 →）客先 ／ 2件目以降：前の客先 →（宿泊地 →）客先
+  function tripLegs(trip, i) {
+    const sp = trip.stops[i];
+    let from, fromKind, fromLabel, fromDist;
+    if (i === 0) {
+      from = trip.start; fromKind = 'company'; fromLabel = '会社'; fromDist = trip.dStart;
+    } else {
+      const pv = trip.stops[i - 1];
+      from = (pv.ue !== null) ? pv.ue : (pv.us !== null ? pv.us : pv.arr);
+      fromKind = 'prev'; fromLabel = pv.name || '前の客先'; fromDist = pv.dist;
+    }
+    const origin = from;
+    const mk = (f, fk, fl, t, tk, tl) => ({
+      fromKind: fk, fromLabel: fl, fromT: f, toKind: tk, toLabel: tl, toT: t,
+      mins: (f !== null) ? t - f : null,
+      breaks: longBreaks(trip, f, t), km: null
+    });
+    const legs = [];
+    trip.lodgings.filter(L => L.a >= origin && L.a <= sp.arr).forEach(L => {
+      const ln = L.name || '宿泊地';
+      legs.push(mk(from, fromKind, fromLabel, L.a, 'lodge', ln));
+      from = L.d; fromKind = 'lodge'; fromLabel = ln; fromDist = 0;
+    });
+    legs.push(mk(from, fromKind, fromLabel, sp.arr, 'stop', sp.name || '客先'));
+    if (legs.length === 1 && fromDist > 0 && sp.dist > fromDist) legs[0].km = sp.dist - fromDist;
+    return legs;
+  }
+  // ==== TRIP CORE END ====
+
+  function normName(s) {
+    return String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  }
+
+  function allDates() {
+    const set = new Set();
+    lsKeys().forEach(k => {
+      const m = k ? k.match(/^lorry_(\d{4}-\d{2}-\d{2})_/) : null;
+      if (m) set.add(m[1]);
+    });
+    return Array.from(set).sort().reverse();
+  }
+
+  function readRec(dt) {
+    const start = timeToMin(lsGet(`lorry_${dt}_t_start`));
+    if (start === null) return null;
+    let dStart = parseFloat(lsGet(`lorry_${dt}_d_start`)) || 0;
+    if (!dStart) {
+      const pr = findPrevReturn(dt);
+      dStart = pr ? (parseFloat(pr.dist) || 0) : 0;
+    }
+    return {
+      start: start,
+      dStart: dStart,
+      breaks: (readJSON(`lorry_${dt}_breaks`) || []).map(b => ({ s: timeToMin(b && b.s), e: timeToMin(b && b.e) })),
+      lodges: (readJSON(`lorry_${dt}_lodges`) || []).map(l => ({ name: String((l && l.name) || '').trim(), a: timeToMin(l && l.a), d: timeToMin(l && l.d) })),
+      stops: (readJSON(`lorry_${dt}_stops`) || []).map(s => ({
+        name: String((s && s.name) || '').trim(),
+        norm: normName(s && s.name),
+        arr: timeToMin(s && s.t_arrive),
+        us: timeToMin(s && s.t_u_start),
+        ue: timeToMin(s && s.t_u_end),
+        dist: parseFloat(s && s.d_arrive) || 0
+      }))
+    };
+  }
+
+  // 客先名（正規化済み）に一致する過去の記録を、新しい順に返す（表示中の日付は除く）
+  function findHistory(norm) {
+    const hits = [];
+    allDates().forEach(dt => {
+      if (dt === loadedDate) return;
+      const rec = readRec(dt);
+      if (!rec) return;
+      const trip = buildTrip(rec);
+      trip.stops.forEach((sp, i) => {
+        if (sp.norm === norm) hits.push({ date: dt, legs: tripLegs(trip, i) });
+      });
+    });
+    return hits;
+  }
+
+  function legHTML(leg) {
+    const icon = k => (k === 'company' ? '🏢' : k === 'lodge' ? '🏨' : k === 'prev' ? '⬅' : '🏬');
+    let f = (leg.fromT !== null) ? `${fmtClock(leg.fromT)}発` : '出発時刻 未記録';
+    if (leg.fromKind === 'lodge') f = `<b>${f}</b>`;
+    const dur = (leg.mins !== null) ? `<b>${fmtDur(leg.mins)}</b>` : '';
+    const km = leg.km ? `（約${Math.round(leg.km)}km）` : '';
+    let br = '';
+    if (leg.breaks !== null) {
+      if (leg.breaks.length > 0) {
+        br = `☕ 30分以上の休憩：あり（出発から${leg.breaks.map(x => fmtDur(x.at)).join('・')}後）`;
+      } else {
+        br = (leg.mins !== null && leg.mins > 240) ? '☕ 30分以上の休憩：⚠なし' : '☕ 30分以上の休憩：なし';
+      }
+    }
+    return `<div class="hist-line">${icon(leg.fromKind)} ${esc(leg.fromLabel)} ${f} → ${icon(leg.toKind)} ${esc(leg.toLabel)} ${fmtClock(leg.toT)}着` +
+      `<br><span class="hist-sub">${dur}${km}${br ? '<br>' + br : ''}</span></div>`;
+  }
+
+  // 3時間 / 3時間30分 / 45分
+  function fmtDur(x) {
+    const h = Math.floor(x / 60), m = x % 60;
+    return h > 0 ? (m ? `${h}時間${m}分` : `${h}時間`) : `${m}分`;
+  }
+
+  function recordHTML(h) {
+    return `<div class="hist-date">${h.date.slice(5, 7)}/${h.date.slice(8, 10)} の運行</div>` + h.legs.map(legHTML).join('');
+  }
+
+  function renderHistory(cid) {
+    const box = document.getElementById(`hist_${cid}`);
+    const input = document.getElementById(`stop_name_${cid}`);
+    if (!box || !input) return;
+    const norm = normName(input.value);
+    const hits = norm ? findHistory(norm) : [];
+    if (hits.length === 0) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    let html = `<div class="hist-title">📊 前回の記録（過去${hits.length}回）</div>` + recordHTML(hits[0]);
+    if (hits.length > 1) {
+      html += `<details><summary>それ以前の記録（${Math.min(hits.length - 1, 5)}件）</summary>` +
+        hits.slice(1, 6).map(recordHTML).join('') + `</details>`;
+    }
+    box.innerHTML = html;
+    box.style.display = 'block';
+  }
+
+  function updateAllHistory() {
+    document.querySelectorAll('.stop-card').forEach(card => renderHistory(card.id.replace('stop_card_', '')));
+  }
+
+  const histTimers = {};
+  function scheduleHist(id) {
+    clearTimeout(histTimers[id]);
+    histTimers[id] = setTimeout(() => renderHistory(id), 250);
+  }
+
+  // 客先名・宿泊地名の入力候補（過去に入力した名前）
+  function refreshNameLists() {
+    const stopSeen = new Set(), lodgeSeen = new Set();
+    const stopOpts = [], lodgeOpts = [];
+    allDates().forEach(dt => {
+      (readJSON(`lorry_${dt}_stops`) || []).forEach(s => {
+        const n = String((s && s.name) || '').trim();
+        const k = normName(n);
+        if (n && !stopSeen.has(k)) { stopSeen.add(k); stopOpts.push(n); }
+      });
+      (readJSON(`lorry_${dt}_lodges`) || []).forEach(l => {
+        const n = String((l && l.name) || '').trim();
+        const k = normName(n);
+        if (n && !lodgeSeen.has(k)) { lodgeSeen.add(k); lodgeOpts.push(n); }
+      });
+    });
+    const fill = (id, arr) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = arr.map(n => `<option value="${esc(n)}"></option>`).join('');
+    };
+    fill('stop_names', stopOpts);
+    fill('lodge_names', lodgeOpts);
+  }
+
   function saveData() {
     const dt = document.getElementById('selected_date').value;
     // 画面に読み込み済みの日付以外には、絶対に保存しない（別の日付のデータを壊さないため）
@@ -847,6 +1087,8 @@
     calc430();
     calcDist();
     updateOpenBanner();
+    refreshNameLists();
+    updateAllHistory();
   }
 
   function calcLabor() {
